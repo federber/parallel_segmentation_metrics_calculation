@@ -7,7 +7,8 @@
 #include "processor.hpp"
 #include "utils.hpp"
 
-
+// Возвращает список всех обычных файлов в каталоге с заданным расширением.
+// Пути сортируются в алфавитном порядке.
 std::vector<std::string> list_files(const std::string& dir, const std::string& ext) {
     std::vector<std::string> files;
     for (const auto& entry : std::filesystem::directory_iterator(dir)) {
@@ -20,6 +21,7 @@ std::vector<std::string> list_files(const std::string& dir, const std::string& e
 }
 
 int main(int argc, char* argv[]) {
+    // Ожидаем две директории: эталонную и с предсказаниями
     if (argc < 3) {
         std::cerr << "Usage: " << argv[0] << " <gt_dir> <pred_dir> [num_threads]\n";
         std::cerr << "Example: " << argv[0] << " ./gt ./pred 4\n";
@@ -30,6 +32,7 @@ int main(int argc, char* argv[]) {
     std::string pred_dir = argv[2];
     int num_threads = (argc >= 4) ? std::stoi(argv[3]) : 0;
 
+    // Собираем все PNG-файлы из обеих директорий
     std::vector<std::string> gt_files = list_files(gt_dir, ".png");
     std::vector<std::string> pred_files = list_files(pred_dir, ".png");
 
@@ -38,6 +41,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Сопоставляем эталонные файлы с предсказаниями по имени файла
     std::vector<ImagePair> pairs;
     for (const auto& gt_path : gt_files) {
         std::string filename = std::filesystem::path(gt_path).filename().string();

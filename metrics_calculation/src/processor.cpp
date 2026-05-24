@@ -7,19 +7,22 @@
 #include <omp.h>
 
 DatasetResult process_dataset(const std::vector<ImagePair>& pairs, int num_threads) {
+    // Устанавливаем количество потоков OpenMP, если запрошено (0 оставляет системе)
     if (num_threads > 0)
         omp_set_num_threads(num_threads);
 
+    // Глобальные аккумуляторы (будут обновляться внутри критических секций)
     long global_tp = 0, global_fp = 0, global_fn = 0, global_pixels = 0;
     int processed = 0;
-    Timer timer;
+    Timer timer; // запускаем замер времени
 
-    // Параллельный цикл по парам
+    // Параллельная область – каждый поток работает над своей частью пар
     #pragma omp parallel
     {
         long local_tp = 0, local_fp = 0, local_fn = 0, local_pixels = 0;
         int local_processed = 0;
 
+        // Распределяем итерации цикла между потоками динамически
         #pragma omp for schedule(dynamic) nowait
         for (int i = 0; i < static_cast<int>(pairs.size()); ++i) {
             const auto& pair = pairs[i];
@@ -28,6 +31,7 @@ DatasetResult process_dataset(const std::vector<ImagePair>& pairs, int num_threa
                 Image gt = load_png(pair.gt_path);
                 Image pred = load_png(pair.pred_path);
 
+                // Проверяем совпадение размеров, иначе пропускаем пару
                 if (gt.width != pred.width || gt.height != pred.height) {
                     std::cerr << "Size mismatch: " << pair.gt_path << " vs " << pair.pred_path << std::endl;
                     continue;
@@ -47,7 +51,8 @@ DatasetResult process_dataset(const std::vector<ImagePair>& pairs, int num_threa
             }
         }
 
-        // Слияние локальных результатов в глобальные
+        // Сливаем локальные результаты потока в глобальные переменные
+        // Критическая секция гарантирует, что только один поток обновляет глобальные данные за раз
         #pragma omp critical
         {
             global_tp += local_tp;
